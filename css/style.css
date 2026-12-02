@@ -1177,3 +1177,7 @@ body.home-body {
   text-shadow: 3px 3px 0 #fff, -3px 3px 0 #fff, 3px -3px 0 #fff, -3px -3px 0 #fff, 0 7px 0 var(--warm-300), 0 12px 18px rgba(208,101,79,0.2); }
 .ft-b .fd { filter: drop-shadow(0 2px 0 #fff); }
 @media (min-width: 720px) { .fun-title { flex-direction: row; gap: 0; } .fun-title .ft-line + .ft-line { margin-left: 0.55em; } }
+
+.player-status { position: fixed; z-index: 100; top: 1rem; left: 50%; transform: translateX(-50%); width: min(90vw, 32rem); padding: 1rem; background: #fff; color: #462c22; border: 2px solid #b83724; border-radius: 0.5rem; text-align: center; box-shadow: 0 2px 12px #0003; }
+.player-status[hidden] { display: none; }
+.player-status button { padding: 0.4rem 0.8rem; }

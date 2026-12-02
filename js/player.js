@@ -214,32 +214,41 @@
     return url;
   }
 
-  // Fetch every audio file fully (as a blob) before playback so nothing streams mid-scene.
-  function preloadAudioBlobs(urls, onProgress) {
-    var uniq = [];
-    urls.forEach(function (u) { if (u && uniq.indexOf(u) === -1) uniq.push(u); });
-    var done = 0;
-    if (!uniq.length || !window.fetch || !window.URL || !URL.createObjectURL) return Promise.resolve({});
-    var map = {};
-    function one(u) {
-      return fetch(u).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.blob();
-      }).then(function (b) {
-        map[u] = URL.createObjectURL(b);
-      }).catch(function () {}).then(function () {
-        done += 1;
-        if (onProgress) onProgress(done / uniq.length);
+  function fetchWithTimeout(url, timeout) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, timeout);
+    return fetch(url, { signal: controller.signal }).then(function (response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  function showFailure(message) {
+    if (playState === 'playing') pausePlayback(false);
+    isReady = false;
+    var status = document.getElementById('player-status');
+    status.hidden = false;
+    document.getElementById('player-status-message').textContent = message;
+    document.getElementById('player-retry').hidden = false;
+  }
+
+  function watchAudio(audio, label) {
+    audio.addEventListener('error', function () { showFailure(label + '載入失敗，請檢查網路後重試。'); });
+    audio.addEventListener('waiting', function () {
+      if (playState !== 'playing' || !audio.__want) return;
+      pausePlayback(false);
+      var status = document.getElementById('player-status');
+      status.hidden = false;
+      document.getElementById('player-status-message').textContent = label + '緩衝中，請稍候或重試。';
+      document.getElementById('player-retry').hidden = false;
+      audio.addEventListener('canplay', function ready() {
+        audio.removeEventListener('canplay', ready);
+        if (isReady && !status.hidden) {
+          status.hidden = true;
+          startOrResumePlayback();
+        }
       });
-    }
-    var queue = uniq.slice();
-    function worker() {
-      if (!queue.length) return Promise.resolve();
-      return one(queue.shift()).then(worker);
-    }
-    var all = Promise.all([worker(), worker(), worker(), worker()]).then(function () { return map; });
-    var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(map); }, 45000); });
-    return Promise.race([all, timeout]);
+    });
   }
 
   function setLoading(frac) {
@@ -827,7 +836,8 @@
       var audioEl = null;
       if (!isRenderMode && sc.audio && typeof sc.audio === 'string') {
         audioEl = new Audio();
-        audioEl.preload = 'auto';
+        audioEl.preload = 'none';
+        watchAudio(audioEl, '旁白');
         audioEl.src = blobUrls[sc.audio] || sc.audio;
         audioEl.volume = 1.0;
       }
@@ -868,7 +878,8 @@
     if (!isRenderMode) {
       var bgmSrc = (typeof data.bgm === 'string' && data.bgm.trim()) ? data.bgm.trim() : ('audio/bgm_t' + tractId + '.mp3');
       bgmAudio = new Audio();
-      bgmAudio.preload = 'auto';
+      bgmAudio.preload = 'none';
+      watchAudio(bgmAudio, '配樂');
       bgmAudio.loop = true;
       bgmAudio.src = blobUrls[bgmSrc] || bgmSrc;
       bgmAudio.volume = 0;
@@ -1170,14 +1181,7 @@
         bgmAudio.volume = 1;
       }
     } catch (_) { audioCtx = null; bgmGain = null; }
-    sceneModels.forEach(function (m) {
-      var a = m.audioEl;
-      if (!a || m.start + m.audioOffset < t + 2) return;
-      a.muted = true;
-      var pr = a.play();
-      var back = function () { if (!a.__want) { a.pause(); try { a.currentTime = 0; } catch (_) {} } a.muted = false; };
-      if (pr && pr.then) pr.then(back, function () { a.muted = false; }); else back();
-    });
+
   }
 
   function syncAudioAt(t) {
@@ -1191,7 +1195,8 @@
       if (playState === 'playing' && t < totalDuration) {
         var bd = bgmAudio.duration;
         if (bgmAudio.paused) {
-          bgmAudio.play().catch(function () {});
+          bgmAudio.__want = true;
+          bgmAudio.play().catch(function (error) { if (error.name !== 'AbortError') showFailure('配樂播放失敗，請重試。'); });
         } else if (bd && isFinite(bd) && bd > 0) {
           var bt = t % bd;
           var bdiff = Math.abs(bgmAudio.currentTime - bt);
@@ -1206,6 +1211,7 @@
       var sc = sceneModels[i];
       if (!sc.audioEl) continue;
       var narStart = sc.start + sc.audioOffset;
+      if (narStart > t && narStart - t < 15 && sc.audioEl.preload === 'none') { sc.audioEl.preload = 'auto'; sc.audioEl.load(); }
       var narEnd = narStart + sc.audioDur + 0.25;
       var a = sc.audioEl;
       if (t >= narStart && t < narEnd && playState === 'playing') {
@@ -1218,7 +1224,7 @@
               a.currentTime = targetTime;
             }
           } catch (_) {}
-          a.play().catch(function () {});
+          a.play().catch(function (error) { if (error.name !== 'AbortError') showFailure('旁白播放失敗，請重試。'); });
         } else if (Math.abs(a.currentTime - targetTime) > 0.3 && targetTime < sc.audioDur) {
           // drift correction: keep voice locked to the picture
           try { a.currentTime = targetTime; } catch (_) {}
@@ -1512,7 +1518,7 @@
     }
     document.addEventListener('keydown', function (e) {
       if (!isReady) return;
-      if (e.target && e.target.closest && e.target.closest('input, textarea, a')) return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select, button, a, [role=button], [role=slider], [contenteditable]:not([contenteditable="false"])')) return;
       if (e.key === ' ' || e.key === 'k') {
         e.preventDefault();
         togglePlayback();
@@ -1588,38 +1594,26 @@
     }
   }
 
+  document.getElementById('player-retry').addEventListener('click', function () { window.location.reload(); });
+  setLoading(0);
   window.__ready = (function init() {
     var dataUrl = 'data/t' + tractId + '.json';
-    return fetch(dataUrl)
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .catch(function () {
-        return {};
-      })
+    return fetchWithTimeout(dataUrl, 15000)
       .then(function (data) {
+        if (!data || !Array.isArray(data.scenes) || !data.scenes.length) throw new Error('資料不完整');
         var imagesCfg = (data && data.images) || {};
         var frontSrc = imagesCfg.front || ('img/t' + tractId + '_front.jpg');
         var backSrc = imagesCfg.back || ('img/t' + tractId + '_back.jpg');
 
-        var audioUrls = [];
-        if (!isRenderMode) {
-          (data.scenes || []).forEach(function (s) { if (s && typeof s.audio === 'string') audioUrls.push(s.audio); });
-          audioUrls.push((typeof data.bgm === 'string' && data.bgm.trim()) ? data.bgm.trim() : ('audio/bgm_t' + tractId + '.mp3'));
-        }
-        var parts = { img: 0, aud: 0 };
-        var report = function () { setLoading(parts.img * 0.25 + parts.aud * 0.75); };
-        setLoading(0);
+        var parts = { img: 0 };
         var imgCount = 0;
-        var trackImg = function (p) { return p.then(function (r) { imgCount += 1; parts.img = imgCount / 2; report(); return r; }); };
+        var trackImg = function (p) { return p.then(function (r) { imgCount += 1; parts.img = imgCount / 2; setLoading(parts.img); if (!r.ok) throw new Error('圖片載入失敗'); return r; }); };
         return Promise.all([
           loadFontReady(),
           trackImg(preloadImage(frontSrc)),
-          trackImg(preloadImage(backSrc)),
-          isRenderMode ? Promise.resolve({}) : preloadAudioBlobs(audioUrls, function (f) { parts.aud = f; report(); })
+          trackImg(preloadImage(backSrc))
         ]).then(function (results) {
-          blobUrls = results[3] || {};
+          blobUrls = {};
           var loadedImages = {
             front: results[1],
             back: results[2]
@@ -1639,6 +1633,8 @@
             whiteOverlay.style.opacity = '0';
           }
         });
+      }).catch(function (error) {
+        showFailure(error.name === 'AbortError' ? '資料載入逾時，請檢查網路後重試。' : '資料或圖片載入失敗，請檢查網路後重試。');
       });
   })();
 })();

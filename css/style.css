@@ -1181,3 +1181,33 @@ body.home-body {
 .player-status { position: fixed; z-index: 100; top: 1rem; left: 50%; transform: translateX(-50%); width: min(90vw, 32rem); padding: 1rem; background: #fff; color: #462c22; border: 2px solid #b83724; border-radius: 0.5rem; text-align: center; box-shadow: 0 2px 12px #0003; }
 .player-status[hidden] { display: none; }
 .player-status button { padding: 0.4rem 0.8rem; }
+
+/* Shared interface tokens and interaction states. */
+:root {
+  --color-primary: #b83724; --color-secondary: #f3e5dc;
+  --color-danger: #a32121; --color-neutral: #462c22;
+  --radius-card: 26px; --radius-control: 999px;
+  --shadow-card: 0 12px 32px rgba(92, 58, 42, .1);
+  --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2rem;
+  --text-small: .875rem; --text-body: 1rem; --text-heading: 1.5rem;
+}
+.tract-card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+a:focus-visible, button:focus-visible, [role="slider"]:focus-visible {
+  outline: 3px solid #8b2a1d; outline-offset: 4px;
+}
+.tract-card:focus-visible { outline: 3px solid #8b2a1d; outline-offset: 4px; }
+.ctrl-play { width: 44px; height: 44px; }
+.pill-btn, .player-status button { min-height: 44px; justify-content: center; }
+.pill-btn, .ctrl-play, .player-status button { transition: background-color .2s, transform .2s, box-shadow .2s; }
+.pill-btn.primary:hover, .ctrl-play:hover { background: #8b2a1d; }
+.pill-btn.secondary:hover { background: var(--color-secondary); }
+.pill-btn:active, .ctrl-play:active, .tract-card:active { transform: scale(.98); }
+button:disabled { cursor: not-allowed; opacity: .6; }
+.end-actions .primary { order: 1; }
+@media (max-width: 600px) {
+  .card-actions { flex-direction: column; }
+  .card-actions .pill-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

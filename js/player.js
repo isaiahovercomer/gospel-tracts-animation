@@ -233,13 +233,13 @@
   }
 
   function watchAudio(audio, label) {
-    audio.addEventListener('error', function () { showFailure(label + '載入失敗，請檢查網路後重試。'); });
+    audio.addEventListener('error', function () { showFailure(label + uiText('載入失敗，請檢查網路後重試。', ' failed to load. Check your connection and retry.')); });
     audio.addEventListener('waiting', function () {
       if (playState !== 'playing' || !audio.__want) return;
       pausePlayback(false);
       var status = document.getElementById('player-status');
       status.hidden = false;
-      document.getElementById('player-status-message').textContent = label + '緩衝中，請稍候或重試。';
+      document.getElementById('player-status-message').textContent = label + uiText('緩衝中，請稍候或重試。', ' is buffering. Please wait or retry.');
       document.getElementById('player-retry').hidden = false;
       audio.addEventListener('canplay', function ready() {
         audio.removeEventListener('canplay', ready);
@@ -256,15 +256,15 @@
     if (frac === null) {
       playBtn.classList.remove('is-loading');
       playBtn.disabled = false;
-      playBtn.setAttribute('aria-label', '播放');
-      if (playBtnLabel && playBtnLabel.textContent.indexOf('載入') === 0) playBtnLabel.textContent = '播放';
+      playBtn.setAttribute('aria-label', uiText('播放', 'Play'));
+      if (playBtnLabel) playBtnLabel.textContent = uiText('播放', 'Play');
       return;
     }
     playBtn.classList.add('is-loading');
     playBtn.disabled = true;
-    playBtn.setAttribute('aria-label', '載入中');
+    playBtn.setAttribute('aria-label', uiText('載入中', 'Loading'));
     playBtn.style.setProperty('--load', Math.round(frac * 100) + '%');
-    if (playBtnLabel) playBtnLabel.textContent = '載入中 ' + Math.round(frac * 100) + '%';
+    if (playBtnLabel) playBtnLabel.textContent = uiText('載入中 ', 'Loading ') + Math.round(frac * 100) + '%';
   }
 
   function defaultCamForSize(imgW, imgH) {
@@ -529,7 +529,7 @@
     var verseText = (typeof data.verse === 'string' && data.verse.trim()) ? data.verse.trim() : meta.verse;
     var verseRef = (typeof data.verse_ref === 'string' && data.verse_ref.trim()) ? data.verse_ref.trim() : meta.verse_ref;
 
-    document.title = title + ' — 兒童家長福音單張';
+    document.title = title + ' — ' + uiText('兒童家長福音單張', 'Gospel Tracts for Children and Parents');
     if (endTitleEl) {
       endTitleEl.textContent = title;
     }
@@ -837,7 +837,7 @@
       if (!isRenderMode && sc.audio && typeof sc.audio === 'string') {
         audioEl = new Audio();
         audioEl.preload = 'none';
-        watchAudio(audioEl, '旁白');
+        watchAudio(audioEl, uiText('旁白', 'Narration'));
         audioEl.src = blobUrls[sc.audio] || sc.audio;
         audioEl.volume = 1.0;
       }
@@ -879,7 +879,7 @@
       var bgmSrc = (typeof data.bgm === 'string' && data.bgm.trim()) ? data.bgm.trim() : ('audio/bgm_t' + tractId + '.mp3');
       bgmAudio = new Audio();
       bgmAudio.preload = 'none';
-      watchAudio(bgmAudio, '配樂');
+      watchAudio(bgmAudio, uiText('配樂', 'Background music'));
       bgmAudio.loop = true;
       bgmAudio.src = blobUrls[bgmSrc] || bgmSrc;
       bgmAudio.volume = 0;
@@ -1118,7 +1118,7 @@
     if (ctrlPlayBtn) {
       var playing = playState === 'playing';
       ctrlPlayBtn.classList.toggle('is-playing', playing);
-      ctrlPlayBtn.setAttribute('aria-label', playing ? '暫停' : '播放');
+      ctrlPlayBtn.setAttribute('aria-label', playing ? uiText('暫停', 'Pause') : uiText('播放', 'Play'));
     }
   }
 
@@ -1196,7 +1196,7 @@
         var bd = bgmAudio.duration;
         if (bgmAudio.paused) {
           bgmAudio.__want = true;
-          bgmAudio.play().catch(function (error) { if (error.name !== 'AbortError') showFailure('配樂播放失敗，請重試。'); });
+          bgmAudio.play().catch(function (error) { if (error.name !== 'AbortError') showFailure(uiText('配樂播放失敗，請重試。', 'Background music could not play. Please retry.')); });
         } else if (bd && isFinite(bd) && bd > 0) {
           var bt = t % bd;
           var bdiff = Math.abs(bgmAudio.currentTime - bt);
@@ -1224,7 +1224,7 @@
               a.currentTime = targetTime;
             }
           } catch (_) {}
-          a.play().catch(function (error) { if (error.name !== 'AbortError') showFailure('旁白播放失敗，請重試。'); });
+          a.play().catch(function (error) { if (error.name !== 'AbortError') showFailure(uiText('旁白播放失敗，請重試。', 'Narration could not play. Please retry.')); });
         } else if (Math.abs(a.currentTime - targetTime) > 0.3 && targetTime < sc.audioDur) {
           // drift correction: keep voice locked to the picture
           try { a.currentTime = targetTime; } catch (_) {}
@@ -1333,7 +1333,7 @@
     if (playState !== 'playing') playState = 'paused';
     if (startOverlay) startOverlay.classList.add('hidden');
     if (endOverlay) endOverlay.classList.add('hidden');
-    if (playBtnLabel) playBtnLabel.textContent = '繼續';
+    if (playBtnLabel) playBtnLabel.textContent = uiText('繼續', 'Continue');
     render(t);
     if (resume) {
       playState = 'paused';
@@ -1360,7 +1360,7 @@
       rafId = null;
     }
     pauseAllAudio();
-    if (playBtnLabel) playBtnLabel.textContent = '繼續';
+    if (playBtnLabel) playBtnLabel.textContent = uiText('繼續', 'Continue');
     if (startOverlay && showOverlay !== false) startOverlay.classList.remove('hidden');
     updateControls(pausedAtTime);
   }
@@ -1400,8 +1400,8 @@
       if (m.type === 'prayer') prayer = m;
     });
     var defs = [];
-    if (verse) defs.push({ kind: 'verse', start: verse.start, end: prayer ? prayer.start : totalDuration, text: '經文', icon: BOOK_SVG });
-    if (prayer) defs.push({ kind: 'prayer', start: prayer.start, end: totalDuration, text: '禱告', icon: HEART_SVG });
+    if (verse) defs.push({ kind: 'verse', start: verse.start, end: prayer ? prayer.start : totalDuration, text: uiText('經文', 'Scripture'), icon: BOOK_SVG });
+    if (prayer) defs.push({ kind: 'prayer', start: prayer.start, end: totalDuration, text: uiText('禱告', 'Prayer'), icon: HEART_SVG });
     defs.forEach(function (d, idx) {
       var l = d.start / totalDuration * 100;
       var r = 100 - d.end / totalDuration * 100;
@@ -1414,7 +1414,7 @@
       b.type = 'button';
       b.className = 'ctrl-seg-label seg-' + d.kind;
       b.innerHTML = d.icon + '<span>' + d.text + '</span>';
-      b.setAttribute('aria-label', '跳到' + d.text);
+      b.setAttribute('aria-label', uiText('跳到', 'Jump to ') + d.text);
       // last label hugs the right edge; earlier ones end where the next section begins
       b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       b.addEventListener('click', function (e) {
@@ -1542,7 +1542,7 @@
     if (replayBtn) {
       replayBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (playBtnLabel) playBtnLabel.textContent = '播放';
+        if (playBtnLabel) playBtnLabel.textContent = uiText('播放', 'Play');
         startOrResumePlayback();
       });
     }
@@ -1564,8 +1564,7 @@
     var el = document.getElementById('music-credit');
     var c = MUSIC_CREDITS[tractId];
     if (!el || !c || isRenderMode) return;
-    el.innerHTML = '配樂：<a href="' + c.url + '" target="_blank" rel="noopener">“' + c.title + '”</a> Kevin MacLeod (incompetech.com)，' +
-      '採用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授權（已剪接循環、調整音量）';
+    el.innerHTML = uiText('配樂：', 'Music: ') + '<a href="' + c.url + '" target="_blank" rel="noopener">“' + c.title + '”</a> Kevin MacLeod (incompetech.com), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>' + uiText(' 授權（已剪接循環、調整音量）', ' (edited, looped and volume adjusted)');
   }
 
   function setupCard(data) {
@@ -1579,7 +1578,7 @@
       img.src = src + '?v=r2';
       var prayer = '';
       (data.scenes || []).forEach(function (s) { if (s && s.type === 'prayer') prayer = s.text || ''; });
-      img.alt = '經文：' + ((data && data.verse) || '') + ' ' + ((data && data.verse_ref) || '') + '　禱告：' + prayer;
+      img.alt = uiText('經文：', 'Scripture: ') + ((data && data.verse) || '') + ' ' + ((data && data.verse_ref) || '') + uiText('　禱告：', ' Prayer: ') + prayer;
     }
     if (dl) {
       dl.href = src;
@@ -1593,6 +1592,13 @@
       });
     }
   }
+
+  document.addEventListener('languagechange', function () {
+    if (playBtnLabel) playBtnLabel.textContent = playBtn.disabled ? uiText('載入中', 'Loading') : playState === 'paused' ? uiText('繼續', 'Continue') : uiText('播放', 'Play');
+    if (playBtn) playBtn.setAttribute('aria-label', playBtnLabel.textContent);
+    if (ctrlPlayBtn) ctrlPlayBtn.setAttribute('aria-label', playState === 'playing' ? uiText('暫停', 'Pause') : uiText('播放', 'Play'));
+    if (isReady) { buildSegments(); setupCredit(); }
+  });
 
   document.getElementById('player-retry').addEventListener('click', function () { window.location.reload(); });
   setLoading(0);
@@ -1634,7 +1640,7 @@
           }
         });
       }).catch(function (error) {
-        showFailure(error.name === 'AbortError' ? '資料載入逾時，請檢查網路後重試。' : '資料或圖片載入失敗，請檢查網路後重試。');
+        showFailure(error.name === 'AbortError' ? uiText('資料載入逾時，請檢查網路後重試。', 'Loading timed out. Check your connection and retry.') : uiText('資料或圖片載入失敗，請檢查網路後重試。', 'Could not load data or images. Check your connection and retry.'));
       });
   })();
 })();

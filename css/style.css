@@ -1156,7 +1156,7 @@ body.home-body {
 .social-btn svg { width: 24px; height: 24px; fill: currentColor; }
 
 /* ===== Round 4: playful title — Mochiy Pop One (SIL OFL 1.1), subset to 8 title chars ===== */
-@font-face { font-family: 'TitleB'; src: url('../fonts/title_b.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'TitleB'; src: url('../fonts/title_b.woff2') format('woff2'); font-display: swap; }
 .home-header .title-art { display: none; }
 .fun-title { display: flex; flex-direction: column; align-items: center; gap: 0.05em; margin: 0.9rem 0 0.2rem; letter-spacing: 0; white-space: nowrap; }
 .fun-title .ft-line { display: flex; justify-content: center; align-items: flex-end; }
@@ -1211,3 +1211,11 @@ button:disabled { cursor: not-allowed; opacity: .6; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Language control sits above the page content, outside the player stage. */
+.language-toggle { position: relative; z-index: 20; display: block; margin: 8px 12px 0 auto; min-width: 68px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-primary, #a84d3d); border-radius: 8px; background: #fff; color: #713526; font: inherit; cursor: pointer; }
+.language-toggle:focus-visible { outline: 3px solid #713526; outline-offset: 2px; }
+.english-title { font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.2; }
+html[lang="en"] .fun-title { display: none; }
+html[lang="en"] .english-title { display: block; }
+.english-title { display: none; white-space: normal; }

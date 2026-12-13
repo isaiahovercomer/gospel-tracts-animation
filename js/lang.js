@@ -18,7 +18,7 @@
   function init() {
     var button = document.createElement('button');
     button.id = 'language-toggle'; button.type = 'button'; button.className = 'language-toggle';
-    button.textContent = '中／EN';
+    button.textContent = '中 / EN';
     button.addEventListener('click', function () { lang = lang === 'zh' ? 'en' : 'zh'; try { localStorage.setItem('lang', lang); } catch (_) {} apply(); });
     if (!new URLSearchParams(location.search).has('render')) document.body.insertBefore(button, document.body.firstChild);
     apply();

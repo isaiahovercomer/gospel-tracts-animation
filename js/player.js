@@ -161,6 +161,7 @@
       }
       var img = new Image();
       var done = false;
+      var triedFallback = false;
       function finish(ok) {
         if (done) return;
         done = true;
@@ -184,6 +185,13 @@
         }
       };
       img.onerror = function () {
+        // WebP 載不到（舊瀏覽器或檔案缺）時改用同名 JPG，再失敗才算失敗
+        if (!triedFallback && /\.webp(\?|$)/i.test(src)) {
+          triedFallback = true;
+          src = src.replace(/\.webp(\?|$)/i, '.jpg$1');
+          img.src = src;
+          return;
+        }
         clearTimeout(timer);
         finish(false);
       };
@@ -1575,7 +1583,9 @@
     var src = 'img/card_t' + tractId + '.png';
     var title = (data && data.title) || (FALLBACK_META[tractId] || {}).title || '';
     if (img) {
-      img.src = src + '?v=r2';
+      // 畫面上顯示較小的 WebP；下載按鈕仍給原始 PNG
+      img.onerror = function () { img.onerror = null; img.src = src + '?v=r2'; };
+      img.src = 'img/card_t' + tractId + '.webp?v=r2';
       var prayer = '';
       (data.scenes || []).forEach(function (s) { if (s && s.type === 'prayer') prayer = s.text || ''; });
       img.alt = uiText('經文：', 'Scripture: ') + ((data && data.verse) || '') + ' ' + ((data && data.verse_ref) || '') + uiText('　禱告：', ' Prayer: ') + prayer;
@@ -1608,8 +1618,8 @@
       .then(function (data) {
         if (!data || !Array.isArray(data.scenes) || !data.scenes.length) throw new Error('資料不完整');
         var imagesCfg = (data && data.images) || {};
-        var frontSrc = imagesCfg.front || ('img/t' + tractId + '_front.jpg');
-        var backSrc = imagesCfg.back || ('img/t' + tractId + '_back.jpg');
+        var frontSrc = imagesCfg.front || ('img/t' + tractId + '_front.webp');
+        var backSrc = imagesCfg.back || ('img/t' + tractId + '_back.webp');
 
         var parts = { img: 0 };
         var imgCount = 0;

@@ -17,8 +17,8 @@
     "panel": "rgba(244,251,250,0.84)"
   },
   "images": {
-    "front": "img/t4_front.jpg",
-    "back": "img/t4_back.jpg"
+    "front": "img/t4_front.webp",
+    "back": "img/t4_back.webp"
   },
   "size": {
     "front": [

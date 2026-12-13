@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-zh="兒童家長福音單張" data-en="Gospel Tracts for Children and Parents">兒童家長福音單張</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23d0654f%22 d=%22M12 21s-7.5-4.6-9.2-9.4C1.6 8.1 4 5 7.2 5c2 0 3.6 1.1 4.8 2.8C13.2 6.1 14.8 5 16.8 5 20 5 22.4 8.1 21.2 11.6 19.5 16.4 12 21 12 21z%22/%3E%3C/svg%3E">
-  <link rel="preload" as="image" href="img/thumb_t6.jpg">
+  <link rel="preload" as="image" href="img/thumb_t6.webp" type="image/webp">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/lang.js" defer></script>
 </head>
@@ -48,7 +48,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3"/></svg>
         </a>
       </nav>
-      <p class="site-version" style="font-size:12px;opacity:.7;margin-top:10px">v1.0.1（2026/12/13）</p>
+      <p class="site-version" style="font-size:12px;opacity:.7;margin-top:10px">v1.1.0（2026/12/13）</p>
     </footer>
   </main>
 
@@ -93,9 +93,12 @@
         img.alt = item.title;
         img.loading = item.pos === 1 ? 'eager' : 'lazy';
         if (item.pos === 1) img.fetchPriority = 'high';
-        img.src = 'img/thumb_t' + n + '.jpg';
+        img.src = 'img/thumb_t' + n + '.webp';
         img.onerror = function () {
-          if (img.dataset.triedFront !== '1') {
+          if (img.dataset.triedJpg !== '1') {
+            img.dataset.triedJpg = '1';
+            img.src = 'img/thumb_t' + n + '.jpg';
+          } else if (img.dataset.triedFront !== '1') {
             img.dataset.triedFront = '1';
             img.src = 'img/t' + n + '_front.jpg';
           } else {

@@ -1219,3 +1219,18 @@ button:disabled { cursor: not-allowed; opacity: .6; }
 html[lang="en"] .fun-title { display: none; }
 html[lang="en"] .english-title { display: block; }
 .english-title { display: none; white-space: normal; }
+/* 清楚的鍵盤焦點與觸控回饋 */
+:where(a, button, [role="slider"]):focus-visible { outline: 3px solid #713526; outline-offset: 3px; }
+:where(button, .pill-btn, .action-btn, .social-btn, .language-toggle) { min-width: 44px; min-height: 44px; }
+:where(button, .tract-card, .pill-btn, .action-btn):active { filter: brightness(.9); }
+.site-version { color: #462c22; opacity: 1; }
+
+.card-arrow { color: #69483b; }
+.card-hint, .music-credit, .ctrl-time { opacity: 1; }
+
+/* 播放頁舞台會縮小，用透明偽元素擴大觸控範圍，不改變外觀 */
+.top-home-link { position: absolute; }
+.top-home-link::after { content: ""; position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; transform: translate(-50%, -50%); }
+.ctrl-seg-label::after { content: ""; position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; transform: translate(-50%, -50%); }
+.ctrl-seg-label.seg-verse { background: #8a5a12; }
+.ctrl-seg-label.seg-prayer { background: #a33d62; }
